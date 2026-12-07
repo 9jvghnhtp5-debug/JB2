@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>장비 세공 시뮬레이터 (6부위 통합 · 고정 확률표 · SSS 경고)</title>
+  <style>
+    :root {
+      --bg-app: #090d16;
+      --bg-panel: #111827;
+      --bg-card: #172033;
+      --bg-card-alt: #131b2c;
+      --bg-input: #0c1220;
+      --border: #263248;
+      --border-soft: #1d273b;
+      --text-main: #f1f5f9;
+      --text-sub: #94a3b8;
+      --text-muted: #64748b;
+      --accent-blue: #3b82f6;
+      --accent-blue-hover: #2563eb;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-purple: #a855f7;
+      --accent-cyan: #06b6d4;
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 16px 48px;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #131c31 0%, var(--bg-app) 58%);
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .top-header {
+      background: linear-gradient(135deg, #162238 0%, #101827 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .title-group h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+
+    .badge-locked {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--text-sub);
+      font-size: 13px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--bg-input);
+      padding: 5px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-soft);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-blue);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Category Selector Bar */
+    .category-bar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .category-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .category-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .category-sub {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 900px) {
+      .category-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .category-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .cat-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 10px;
+      color: var(--text-sub);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .cat-btn:hover {
+      border-color: #475569;
+      color: var(--text-main);
+      background: #1e293b;
+    }
+
+    .cat-btn.active {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.25) 0%, rgba(37, 99, 235, 0.18) 100%);
+      border-color: var(--accent-blue);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.25);
+    }
+
+    .cat-btn span.cat-icon {
+      font-size: 18px;
+    }
+
+    /* Control Bar */
+    .control-bar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .start-tier-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .start-tier-box label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    select.tier-select {
+      background: var(--bg-input);
+      color: #fde68a;
+      border: 1px solid #475569;
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      outline: none;
+    }
+
+    select.tier-select:focus {
+      border-color: var(--accent-amber);
+    }
+
+    .action-buttons {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 10px 20px;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
+    }
+
+    .btn-reset {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    .btn-reset:hover {
+      background: rgba(245, 158, 11, 0.26);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(244, 63, 94, 0.35);
+    }
+
+    .btn-danger:hover {
+      background: linear-gradient(135deg, #fb7185 0%, #f43f5e 100%);
+    }
+
+    .btn-secondary {
+      background: #1e293b;
+      color: var(--text-main);
+      border: 1px solid #334155;
+    }
+
+    .btn-secondary:hover {
+      background: #273549;
+    }
+
+    /* Sections */
+    .section-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .section-title {
+      margin: 0 0 14px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .section-title span.hint {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-sub);
+    }
+
+    /* Status Grid */
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 980px) {
+      .status-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .status-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-sub);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text-main);
+      word-break: keep-all;
+    }
+
+    .stat-sub {
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Pity / Guaranteed Upgrade Progress Grid */
+    .pity-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 1050px) {
+      .pity-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .pity-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .pity-card {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .pity-card.active-tier {
+      border-color: var(--accent-cyan);
+      background: linear-gradient(180deg, rgba(6, 182, 212, 0.11) 0%, var(--bg-card) 100%);
+    }
+
+    .pity-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .pity-target {
+      font-size: 11px;
+      font-weight: 700;
+      color: #67e8f9;
+      background: rgba(6, 182, 212, 0.14);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .pity-count {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #0b101b;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%);
+      transition: width 0.2s ease;
+    }
+
+    .pity-foot {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--text-sub);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Option Cards Grid */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .options-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .option-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .option-card.sss-highlight {
+      border-color: rgba(244, 63, 94, 0.75);
+      box-shadow: 0 0 22px rgba(244, 63, 94, 0.22);
+    }
+
+    .option-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .option-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .grade-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      border: 1px solid transparent;
+    }
+
+    .g-SSS { background: rgba(244, 63, 94, 0.2); color: #fda4af; border-color: rgba(244, 63, 94, 0.5); }
+    .g-SS  { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.5); }
+    .g-S   { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border-color: rgba(245, 158, 11, 0.5); }
+    .g-A   { background: rgba(59, 130, 246, 0.2); color: #93c5fd; border-color: rgba(59, 130, 246, 0.45); }
+    .g-B   { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.45); }
+    .g-C   { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.35); }
+    .g-D   { background: rgba(100, 116, 139, 0.16); color: #94a3b8; border-color: rgba(100, 116, 139, 0.3); }
+    .g-NONE { background: rgba(30, 41, 59, 0.7); color: var(--text-muted); border-color: var(--border-soft); }
+
+    .option-stat-main {
+      font-size: 26px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+    }
+
+    .option-stat-sub {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .option-stat-sub strong {
+      color: #e2e8f0;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      background: var(--bg-card-alt);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      min-width: 820px;
+    }
+
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-soft);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    th {
+      background: #1a253b;
+      color: #e2e8f0;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    tbody tr:nth-child(even) {
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    tbody tr:hover {
+      background: rgba(59, 130, 246, 0.08);
+    }
+
+    .num-right {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tag-success {
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+
+    .tag-pity {
+      color: #67e8f9;
+      font-weight: 800;
+    }
+
+    .tag-fail {
+      color: #fda4af;
+      font-weight: 600;
+    }
+
+    .tag-mythic {
+      color: #fde047;
+      font-weight: 800;
+    }
+
+    /* Fixed Table Config View */
+    .notice-banner {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      font-size: 12.5px;
+      margin-bottom: 16px;
+    }
+
+    .rules-cat-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .rules-cat-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .rules-cat-btn.active {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #ffffff;
+    }
+
+    .config-tier-block {
+      margin-bottom: 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .config-tier-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .config-tier-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: #93c5fd;
+    }
+
+    .config-meta-chip {
+      font-size: 12px;
+      color: var(--text-sub);
+      background: var(--bg-input);
+      border: 1px solid var(--border-soft);
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+    }
+
+    .config-meta-chip strong {
+      color: #fde68a;
+    }
+
+    .empty-log {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* SSS Warning Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 7, 18, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(180deg, #1e1b2e 0%, #111827 100%);
+      border: 2px solid rgba(244, 63, 94, 0.65);
+      border-radius: var(--radius-lg);
+      padding: 24px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 32px rgba(244, 63, 94, 0.25);
+      text-align: center;
+      animation: popIn 0.16s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.94); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-icon {
+      font-size: 38px;
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 19px;
+      font-weight: 800;
+      color: #fda4af;
+    }
+
+    .modal-desc {
+      margin: 0 0 14px;
+      font-size: 14px;
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .modal-detail {
+      background: rgba(12, 18, 32, 0.85);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 18px;
+      font-size: 12.5px;
+      color: #fecdd3;
+      line-height: 1.6;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .modal-actions .btn {
+      flex: 1;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="top-header">
+      <div class="title-group">
+        <h1>
+          ⚔️ 장비 세공 시뮬레이터
+          <span class="badge-pill">6부위 통합 · 고정 확률표</span>
+          <span class="badge-locked">🔒 웹 수정 잠금</span>
+        </h1>
+        <p class="subtitle">
+          세공할 <strong>장비 부위(투구·상의·하의·장갑·허리띠·신발)</strong>를 선택한 뒤 <strong>[1번진행]</strong>으로 세공하세요. <strong>SSS 등급</strong> 등장 시 리셋 확인 경고창이 표시됩니다.
+        </p>
+      </div>
+
+      <nav class="tabs" aria-label="화면 전환">
+        <button type="button" class="tab-btn active" data-tab="sim">세공 시뮬레이터</button>
+        <button type="button" class="tab-btn" data-tab="rules">부위별 확률·수치표 (조회 전용)</button>
+      </nav>
+    </header>
+
+    <!-- TAB 1: SIMULATOR -->
+    <main id="tab-sim" class="tab-panel active">
+      <!-- 장비 부위(카테고리) 선택 -->
+      <section class="category-bar" aria-label="장비 부위 선택">
+        <div class="category-header">
+          <span class="category-title">0. 세공 장비 부위 선택</span>
+          <span class="category-sub">선택한 부위에 맞춰 옵션 이름과 고정 수치표가 자동 전환됩니다. (승급 확률·확정 기준은 전 부위 동일)</span>
+        </div>
+        <div id="categoryGrid" class="category-grid"></div>
+      </section>
+
+      <!-- 컨트롤 바 -->
+      <section class="control-bar" aria-label="세공 컨트롤">
+        <div class="start-tier-box">
+          <label for="startTierSelect">시작 단계 지정</label>
+          <select id="startTierSelect" class="tier-select">
+            <option value="하급" selected>하급</option>
+            <option value="중급">중급</option>
+            <option value="상급">상급</option>
+            <option value="특급">특급</option>
+            <option value="전설">전설</option>
+            <option value="신화">신화</option>
+          </select>
+        </div>
+
+        <div class="action-buttons">
+          <button type="button" id="btnAdvance" class="btn btn-primary">▶ 1번진행</button>
+          <button type="button" id="btnReset" class="btn btn-reset">↺ 리셋</button>
+        </div>
+      </section>
+
+      <!-- 1. 현재 상태 -->
+      <section class="section-card">
+        <h2 class="section-title">
+          1. 현재 상태
+          <span id="curCategoryHint" class="hint">선택 부위: 투구</span>
+        </h2>
+        <div class="status-grid">
+          <div class="stat-box">
+            <div class="stat-label">선택 부위 / 현재 단계</div>
+            <div id="statCurTier" class="stat-value">투구 · 하급</div>
+            <div id="statNextInfo" class="stat-sub">다음 단계: 중급</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">누적 진행 횟수</div>
+            <div id="statAttempts" class="stat-value">0회</div>
+            <div class="stat-sub">리셋 전까지 누적</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">승급 성공 횟수</div>
+            <div id="statSuccesses" class="stat-value">0회</div>
+            <div id="statUpProb" class="stat-sub">현재 등급업 확률: 5%</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">이번 판정</div>
+            <div id="statLastJudge" class="stat-value">대기중</div>
+            <div id="statLastRand" class="stat-sub">승급 난수: -</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">진행 상태</div>
+            <div id="statStatusMsg" class="stat-value" style="font-size:15px;">시작 대기 중</div>
+            <div class="stat-sub">[1번진행] 클릭 시 실행</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 단계별 확정 등급업 진행 현황 -->
+      <section class="section-card">
+        <h2 class="section-title">
+          2. 단계별 확정 등급업 진행 현황
+          <span class="hint">하급→중급 20회 · 중급→상급 50회 · 상급→특급 100회 · 특급→전설 300회 · 전설→신화 600회</span>
+        </h2>
+        <div id="pityGrid" class="pity-grid"></div>
+      </section>
+
+      <!-- 3. 추첨된 옵션 결과 -->
+      <section class="section-card">
+        <h2 class="section-title">
+          3. 추첨된 옵션 결과
+          <span id="optionSectionHint" class="hint">선택한 부위의 3가지 고유 옵션 등급, 획득 수치, 등장 확률이 표시됩니다.</span>
+        </h2>
+        <div class="options-grid">
+          <div id="optCard1" class="option-card">
+            <div class="option-card-top">
+              <span id="opt1Name" class="option-name">드래곤 투구 공격력</span>
+              <span id="opt1Grade" class="grade-badge g-NONE">대기</span>
+            </div>
+            <div id="opt1Value" class="option-stat-main">-</div>
+            <div id="opt1Prob" class="option-stat-sub">등장 확률: <strong>-</strong></div>
+          </div>
+
+          <div id="optCard2" class="option-card">
+            <div class="option-card-top">
+              <span id="opt2Name" class="option-name">크리티컬 피해</span>
+              <span id="opt2Grade" class="grade-badge g-NONE">대기</span>
+            </div>
+            <div id="opt2Value" class="option-stat-main">-</div>
+            <div id="opt2Prob" class="option-stat-sub">등장 확률: <strong>-</strong></div>
+          </div>
+
+          <div id="optCard3" class="option-card">
+            <div class="option-card-top">
+              <span id="opt3Name" class="option-name">공격력 증가</span>
+              <span id="opt3Grade" class="grade-badge g-NONE">대기</span>
+            </div>
+            <div id="opt3Value" class="option-stat-main">-</div>
+            <div id="opt3Prob" class="option-stat-sub">등장 확률: <strong>-</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 진행 기록 -->
+      <section class="section-card">
+        <h2 class="section-title">
+          4. 진행 기록
+          <span class="hint">[리셋]을 누르기 전까지 매 회차 결과가 누적됩니다.</span>
+        </h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>회차</th>
+                <th>부위</th>
+                <th>시도 단계</th>
+                <th>승급 확률</th>
+                <th>난수</th>
+                <th>승급 결과</th>
+                <th>결과 단계</th>
+                <th id="thOpt1">드래곤 투구 공격력</th>
+                <th id="thOpt2">크리티컬 피해</th>
+                <th id="thOpt3">공격력 증가</th>
+                <th>비고</th>
+              </tr>
+            </thead>
+            <tbody id="logBody">
+              <tr>
+                <td colspan="11" class="empty-log">아직 진행 기록이 없습니다. [1번진행] 버튼을 눌러 세공을 시작하세요.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 2: READ-ONLY PROBABILITY & VALUE TABLE -->
+    <section id="tab-rules" class="tab-panel">
+      <div class="notice-banner">
+        🔒 <strong>웹페이지 수정 잠금 적용됨:</strong> 6개 장비 부위(투구·상의·하의·장갑·허리띠·신발)와 하급~신화 전체 등급표(SSS~D)의 수치 및 확률이 고정되어 있으며 웹 화면에서 임의로 수정할 수 없습니다.
+      </div>
+      <div id="rulesCatBar" class="rules-cat-bar"></div>
+      <div id="rulesContainer"></div>
+    </section>
+  </div>
+
+  <!-- SSS 알림 팝업 모달 -->
+  <div id="sssModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sssModalTitle">
+    <div class="modal-box">
+      <p id="sssModalTitle" class="modal-desc" style="font-size:16px;font-weight:800;margin-bottom:18px;">SSS옵션이 있습니다. 계속 진행하시겠습니까?</p>
+      <div class="modal-actions">
+        <button type="button" id="btnModalConfirm" class="btn btn-primary">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TIERS = ["하급", "중급", "상급", "특급", "전설", "신화"];
+
+    // 단계별 확정 등급업 횟수 (전 부위 공통)
+    const GUARANTEED_THRESHOLDS = Object.freeze({
+      "하급": 20,
+      "중급": 50,
+      "상급": 100,
+      "특급": 300,
+      "전설": 600
+    });
+
+    // 단계별 일반 승급 확률 (전 부위 공통)
+    const UPGRADE_PROBS = Object.freeze({
+      "하급": 0.05,
+      "중급": 0.02,
+      "상급": 0.01,
+      "특급": 0.0015,
+      "전설": 0.001,
+      "신화": 0.0
+    });
+
+    // 공통 확률 배열 (SSS ~ D)
+    const PROB_STD = [0.5, 1.5, 8.0, 15.0, 20.0, 25.0, 30.0];
+    const PROB_LEG = [0.3, 1.0, 8.0, 15.0, 20.0, 25.0, 30.7];
+    const PROB_MYT = [0.1, 0.7, 8.0, 15.0, 20.0, 25.0, 31.2];
+    const GRADES = ["SSS", "SS", "S", "A", "B", "C", "D"];
+
+    // 공통 1번 옵션 수치 (드래곤 [부위] 공격력 %)
+    const VAL_OPT1 = {
+      "하급": [400, 200, 100, 50, 35, 20, 10],
+      "중급": [1000, 500, 250, 130, 80, 60, 50],
+      "상급": [2600, 1300, 650, 330, 200, 160, 130],
+      "특급": [6600, 3300, 1650, 830, 500, 400, 330],
+      "전설": [166000, 24900, 4150, 2080, 1250, 1000, 830],
+      "신화": [3000000, 250000, 35000, 5200, 3120, 2500, 2080]
+    };
+
+    // 투구/상의/하의/장갑/허리띠 2번 옵션 수치 (%)
+    const VAL_OPT2_DEFAULT = {
+      "하급": [80, 50, 30, 10, 7, 5, 2],
+      "중급": [100, 80, 50, 30, 25, 20, 10],
+      "상급": [200, 150, 100, 40, 35, 30, 20],
+      "특급": [400, 300, 200, 80, 60, 50, 40],
+      "전설": [4000, 1200, 400, 160, 120, 100, 80],
+      "신화": [8000, 2400, 800, 320, 240, 200, 160]
+    };
+
+    // 신발 2번 옵션 수치 (크리티컬 피해 증폭 %)
+    const VAL_OPT2_BOOTS = {
+      "하급": [800, 500, 300, 100, 70, 50, 20],
+      "중급": [1000, 750, 500, 200, 150, 120, 100],
+      "상급": [2000, 1500, 1000, 400, 300, 240, 200],
+      "특급": [4000, 3000, 2000, 800, 600, 480, 400],
+      "전설": [40000, 12000, 4000, 1600, 1200, 960, 800],
+      "신화": [500000, 60000, 18000, 5000, 2400, 1920, 1600]
+    };
+
+    // 투구/상의/하의 3번 옵션 수치 (공격력 증가 %)
+    const VAL_OPT3_ATK_INC = {
+      "하급": [200, 100, 50, 30, 10, 5, 1],
+      "중급": [1200, 600, 300, 150, 90, 60, 30],
+      "상급": [6000, 3000, 1500, 750, 450, 300, 150],
+      "특급": [30000, 15000, 7500, 3750, 2250, 1500, 750],
+      "전설": [750000, 15000, 37500, 18750, 11250, 7500, 3750],
+      "신화": [7500000, 750000, 187500, 93750, 56250, 37500, 18750]
+    };
+
+    // 장갑/허리띠 3번 옵션 수치 (방어력 무시 - 고정 수치, 단위 없음)
+    const VAL_OPT3_DEF_IGNORE = {
+      "하급": [800, 400, 200, 100, 60, 40, 20],
+      "중급": [4000, 2000, 1000, 500, 300, 200, 100],
+      "상급": [20000, 10000, 5000, 2500, 1500, 1000, 500],
+      "특급": [100000, 50000, 25000, 12500, 7500, 5000, 2500],
+      "전설": [1000000, 375000, 125000, 62500, 37500, 25000, 12500],
+      "신화": [5000000, 1875000, 625000, 312500, 187500, 125000, 62500]
+    };
+
+    // 신발 3번 옵션 수치 (방어력 무시 피해 - 고정 수치, 단위 없음)
+    const VAL_OPT3_DEF_IGNORE_DMG = {
+      "하급": [20, 10, 5, 2.5, 1, 0.5, 0.1],
+      "중급": [100, 50, 25, 13, 7.5, 5, 2.5],
+      "상급": [500, 250, 125, 63, 38, 25, 13],
+      "특급": [2500, 1250, 625, 313, 188, 125, 63],
+      "전설": [37500, 9375, 3125, 1563, 938, 625, 313],
+      "신화": [312500, 62500, 15625, 7813, 4688, 3125, 1563]
+    };
+
+    function buildTierTable(val1Map, val2Map, val3Map) {
+      const result = {};
+      for (const tier of TIERS) {
+        const probs = tier === "전설" ? PROB_LEG : tier === "신화" ? PROB_MYT : PROB_STD;
+        result[tier] = GRADES.map((grade, idx) => ({
+          grade,
+          v1: val1Map[tier][idx],
+          p1: probs[idx],
+          v2: val2Map[tier][idx],
+          p2: probs[idx],
+          v3: val3Map[tier][idx],
+          p3: probs[idx]
+        }));
+      }
+      return Object.freeze(result);
+    }
+
+    const CATEGORY_LIST = ["투구", "상의", "하의", "장갑", "허리띠", "신발"];
+
+    const CATEGORIES = Object.freeze({
+      "투구": {
+        icon: "🪖",
+        opt1: { name: "드래곤 투구 공격력", unit: "%" },
+        opt2: { name: "크리티컬 피해", unit: "%" },
+        opt3: { name: "공격력 증가", unit: "%" },
+        tables: buildTierTable(VAL_OPT1, VAL_OPT2_DEFAULT, VAL_OPT3_ATK_INC)
+      },
+      "상의": {
+        icon: "🦺",
+        opt1: { name: "드래곤 상의 공격력", unit: "%" },
+        opt2: { name: "크리티컬 피해", unit: "%" },
+        opt3: { name: "공격력 증가", unit: "%" },
+        tables: buildTierTable(VAL_OPT1, VAL_OPT2_DEFAULT, VAL_OPT3_ATK_INC)
+      },
+      "하의": {
+        icon: "👖",
+        opt1: { name: "드래곤 하의 공격력", unit: "%" },
+        opt2: { name: "크리티컬 피해", unit: "%" },
+        opt3: { name: "공격력 증가", unit: "%" },
+        tables: buildTierTable(VAL_OPT1, VAL_OPT2_DEFAULT, VAL_OPT3_ATK_INC)
+      },
+      "장갑": {
+        icon: "🧤",
+        opt1: { name: "드래곤 장갑 공격력", unit: "%" },
+        opt2: { name: "보스 피해량 증가", unit: "%" },
+        opt3: { name: "방어력 무시", unit: "" },
+        tables: buildTierTable(VAL_OPT1, VAL_OPT2_DEFAULT, VAL_OPT3_DEF_IGNORE)
+      },
+      "허리띠": {
+        icon: "🥋",
+        opt1: { name: "드래곤 허리띠 공격력", unit: "%" },
+        opt2: { name: "슈퍼 크리티컬 피해", unit: "%" },
+        opt3: { name: "방어력 무시", unit: "" },
+        tables: buildTierTable(VAL_OPT1, VAL_OPT2_DEFAULT, VAL_OPT3_DEF_IGNORE)
+      },
+      "신발": {
+        icon: "👢",
+        opt1: { name: "드래곤 신발 공격력", unit: "%" },
+        opt2: { name: "크리티컬 피해 증폭", unit: "%" },
+        opt3: { name: "방어력 무시 피해", unit: "" },
+        tables: buildTierTable(VAL_OPT1, VAL_OPT2_BOOTS, VAL_OPT3_DEF_IGNORE_DMG)
+      }
+    });
+
+    const state = {
+      category: "투구",
+      rulesCategory: "투구",
+      startTier: "하급",
+      curTier: "하급",
+      attempts: 0,
+      successes: 0,
+      lastJudge: "대기중",
+      lastRand: null,
+      statusMsg: "시작 대기 중",
+      tierStreak: {
+        "하급": 0,
+        "중급": 0,
+        "상급": 0,
+        "특급": 0,
+        "전설": 0,
+        "신화": 0
+      },
+      lastOptions: null,
+      logs: []
+    };
+
+    function formatStatValue(val, unit) {
+      const numStr = typeof val === "number" ? val.toLocaleString("ko-KR") : String(val);
+      return `+${numStr}${unit}`;
+    }
+
+    function formatTableValue(val, unit) {
+      const numStr = typeof val === "number" ? val.toLocaleString("ko-KR") : String(val);
+      return `${numStr}${unit}`;
+    }
+
+    function getNextTier(tier) {
+      const idx = TIERS.indexOf(tier);
+      if (idx < 0 || idx >= TIERS.length - 1) return "신화";
+      return TIERS[idx + 1];
+    }
+
+    function pickOption(category, tier, slotIdx) {
+      const cat = CATEGORIES[category] || CATEGORIES["투구"];
+      const rows = cat.tables[tier] || cat.tables["하급"];
+      const probKey = slotIdx === 1 ? "p1" : slotIdx === 2 ? "p2" : "p3";
+      const valKey  = slotIdx === 1 ? "v1" : slotIdx === 2 ? "v2" : "v3";
+      const meta    = slotIdx === 1 ? cat.opt1 : slotIdx === 2 ? cat.opt2 : cat.opt3;
+
+      const totalProb = rows.reduce((acc, r) => acc + Number(r[probKey] || 0), 0);
+      const roll = Math.random() * totalProb;
+      let cumulative = 0;
+      for (const row of rows) {
+        cumulative += Number(row[probKey] || 0);
+        if (roll < cumulative) {
+          return {
+            name: meta.name,
+            unit: meta.unit,
+            grade: row.grade,
+            value: row[valKey],
+            prob: row[probKey]
+          };
+        }
+      }
+      const last = rows[rows.length - 1];
+      return {
+        name: meta.name,
+        unit: meta.unit,
+        grade: last.grade,
+        value: last[valKey],
+        prob: last[probKey]
+      };
+    }
+
+    function openSssModal() {
+      document.getElementById("sssModal").classList.add("open");
+    }
+
+    function closeSssModal() {
+      document.getElementById("sssModal").classList.remove("open");
+    }
+
+    function advanceOnce() {
+      if (state.attempts === 0) {
+        state.curTier = state.startTier;
+      }
+
+      const category = state.category;
+      const trialTier = state.curTier;
+      const nextTier = getNextTier(trialTier);
+      const isMythic = trialTier === "신화";
+
+      // 현재 단계 기준 옵션 3종 추첨 (신화 도달 후에도 매 회차 재추첨)
+      const opt1 = pickOption(category, trialTier, 1);
+      const opt2 = pickOption(category, trialTier, 2);
+      const opt3 = pickOption(category, trialTier, 3);
+      state.lastOptions = { opt1, opt2, opt3, tier: trialTier, category };
+
+      state.attempts += 1;
+
+      let upProb = UPGRADE_PROBS[trialTier] ?? 0;
+      let randVal = null;
+      let resultTier = trialTier;
+      let judgeText = "";
+      let noteText = "";
+
+      if (isMythic) {
+        randVal = Math.random();
+        resultTier = "신화";
+        judgeText = "신화 유지";
+        noteText = "★ 최고 단계(신화) 옵션 재추첨";
+        state.statusMsg = "신화 단계 옵션 추첨 완료";
+      } else {
+        const currentStreak = (state.tierStreak[trialTier] || 0) + 1;
+        const threshold = GUARANTEED_THRESHOLDS[trialTier] ?? 999999;
+        const isGuaranteed = currentStreak >= threshold;
+
+        randVal = Math.random();
+        const isSuccess = isGuaranteed || (randVal < upProb);
+
+        if (isSuccess) {
+          state.successes += 1;
+          state.tierStreak[trialTier] = 0;
+          resultTier = nextTier;
+          judgeText = isGuaranteed ? "확정 승급" : "승급 성공";
+          if (resultTier === "신화") {
+            noteText = `★ ${trialTier} → 신화 도달!${isGuaranteed ? " (확정)" : ""}`;
+            state.statusMsg = "신화 도달 완료!";
+          } else {
+            noteText = `${trialTier} → ${nextTier} 승급${isGuaranteed ? ` (${threshold}회 확정)` : ""}`;
+            state.statusMsg = `진행 중 (${resultTier} 단계)`;
+          }
+        } else {
+          state.tierStreak[trialTier] = currentStreak;
+          resultTier = trialTier;
+          judgeText = "승급 실패";
+          noteText = `${trialTier} 유지 (${currentStreak}/${threshold}회)`;
+          state.statusMsg = `진행 중 (${resultTier} 단계)`;
+        }
+      }
+
+      const sssHits = [opt1, opt2, opt3].filter((o) => o.grade === "SSS");
+      if (sssHits.length > 0) {
+        noteText += " · 🚨 SSS 등장!";
+      }
+
+      state.curTier = resultTier;
+      state.lastJudge = judgeText;
+      state.lastRand = randVal;
+
+      state.logs.unshift({
+        round: state.attempts,
+        category,
+        trialTier,
+        upProb: isMythic ? 0 : upProb * 100,
+        randVal,
+        judgeText,
+        resultTier,
+        opt1,
+        opt2,
+        opt3,
+        noteText
+      });
+
+      renderAll();
+
+      // SSS 등급 등장 시 경고 팝업 표시
+      if (sssHits.length > 0) {
+        openSssModal();
+      }
+    }
+
+    function resetSimulator() {
+      closeSssModal();
+      state.startTier = "하급";
+      state.curTier = "하급";
+      state.attempts = 0;
+      state.successes = 0;
+      state.lastJudge = "대기중";
+      state.lastRand = null;
+      state.statusMsg = "시작 대기 중";
+      state.tierStreak = {
+        "하급": 0,
+        "중급": 0,
+        "상급": 0,
+        "특급": 0,
+        "전설": 0,
+        "신화": 0
+      };
+      state.lastOptions = null;
+      state.logs = [];
+
+      document.getElementById("startTierSelect").value = "하급";
+      renderAll();
+    }
+
+    function selectCategory(catName) {
+      if (state.category === catName) return;
+      state.category = catName;
+      state.rulesCategory = catName;
+
+      // 부위 변경 시 진행 상태 초기화 (깔끔한 부위별 세공 시작)
+      state.startTier = "하급";
+      state.curTier = "하급";
+      state.attempts = 0;
+      state.successes = 0;
+      state.lastJudge = "대기중";
+      state.lastRand = null;
+      state.statusMsg = "시작 대기 중";
+      state.tierStreak = {
+        "하급": 0,
+        "중급": 0,
+        "상급": 0,
+        "특급": 0,
+        "전설": 0,
+        "신화": 0
+      };
+      state.lastOptions = null;
+      state.logs = [];
+      document.getElementById("startTierSelect").value = "하급";
+
+      renderFixedRulesTab();
+      renderAll();
+    }
+
+    function applyBadgeStyle(el, grade) {
+      el.className = "grade-badge";
+      if (!grade) {
+        el.classList.add("g-NONE");
+        el.textContent = "대기";
+        return;
+      }
+      el.classList.add(`g-${grade}`);
+      el.textContent = grade;
+    }
+
+    function renderCategoryButtons() {
+      const grid = document.getElementById("categoryGrid");
+      grid.innerHTML = CATEGORY_LIST.map((cat) => {
+        const info = CATEGORIES[cat];
+        const isActive = state.category === cat;
+        return `
+          <button type="button" class="cat-btn ${isActive ? "active" : ""}" data-cat="${cat}">
+            <span class="cat-icon">${info.icon}</span>
+            <span>${cat}</span>
+          </button>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".cat-btn").forEach((btn) => {
+        btn.addEventListener("click", () => selectCategory(btn.dataset.cat));
+      });
+    }
+
+    function renderStatus() {
+      const displayTier = state.attempts === 0 ? state.startTier : state.curTier;
+      const nextTier = getNextTier(displayTier);
+      const upProb = UPGRADE_PROBS[displayTier] ?? 0;
+
+      document.getElementById("curCategoryHint").textContent = `선택 부위: ${state.category}`;
+      document.getElementById("statCurTier").textContent = `${state.category} · ${displayTier}`;
+      document.getElementById("statNextInfo").textContent =
+        displayTier === "신화" ? "최고 단계 도달" : `다음 단계: ${nextTier}`;
+      document.getElementById("statAttempts").textContent = `${state.attempts}회`;
+      document.getElementById("statSuccesses").textContent = `${state.successes}회`;
+      document.getElementById("statUpProb").textContent =
+        displayTier === "신화"
+          ? "현재 등급업 확률: 최고단계 (옵션 추첨 가능)"
+          : `현재 등급업 확률: ${Number((upProb * 100).toFixed(4))}%`;
+
+      document.getElementById("statLastJudge").textContent = state.lastJudge;
+      document.getElementById("statLastRand").textContent =
+        state.lastRand !== null ? `승급 난수: ${state.lastRand.toFixed(4)}` : "승급 난수: -";
+      document.getElementById("statStatusMsg").textContent = state.statusMsg;
+    }
+
+    function renderPityGrid() {
+      const grid = document.getElementById("pityGrid");
+      const activeTier = state.attempts === 0 ? state.startTier : state.curTier;
+      const pityTiers = ["하급", "중급", "상급", "특급", "전설"];
+
+      grid.innerHTML = pityTiers.map((tier) => {
+        const target = GUARANTEED_THRESHOLDS[tier];
+        const cur = state.tierStreak[tier] || 0;
+        const pct = Math.min(100, Math.round((cur / target) * 100));
+        const isCurrent = activeTier === tier;
+        const nextTier = getNextTier(tier);
+
+        return `
+          <div class="pity-card ${isCurrent ? "active-tier" : ""}">
+            <div class="pity-head">
+              <span>${tier} → ${nextTier}</span>
+              <span class="pity-target">${target}회 확정</span>
+            </div>
+            <div class="pity-count">${cur} / ${target}회</div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:${pct}%"></div>
+            </div>
+            <div class="pity-foot">
+              <span>${isCurrent ? "현재 단계" : "대기"}</span>
+              <span>${pct}%</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderOptions() {
+      const cat = CATEGORIES[state.category] || CATEGORIES["투구"];
+
+      const n1 = document.getElementById("opt1Name");
+      const g1 = document.getElementById("opt1Grade");
+      const v1 = document.getElementById("opt1Value");
+      const p1 = document.getElementById("opt1Prob");
+      const c1 = document.getElementById("optCard1");
+
+      const n2 = document.getElementById("opt2Name");
+      const g2 = document.getElementById("opt2Grade");
+      const v2 = document.getElementById("opt2Value");
+      const p2 = document.getElementById("opt2Prob");
+      const c2 = document.getElementById("optCard2");
+
+      const n3 = document.getElementById("opt3Name");
+      const g3 = document.getElementById("opt3Grade");
+      const v3 = document.getElementById("opt3Value");
+      const p3 = document.getElementById("opt3Prob");
+      const c3 = document.getElementById("optCard3");
+
+      // 테이블 헤더도 현재 선택된 부위 옵션명으로 동기화
+      document.getElementById("thOpt1").textContent = cat.opt1.name;
+      document.getElementById("thOpt2").textContent = cat.opt2.name;
+      document.getElementById("thOpt3").textContent = cat.opt3.name;
+
+      n1.textContent = cat.opt1.name;
+      n2.textContent = cat.opt2.name;
+      n3.textContent = cat.opt3.name;
+
+      if (!state.lastOptions) {
+        c1.classList.remove("sss-highlight");
+        c2.classList.remove("sss-highlight");
+        c3.classList.remove("sss-highlight");
+
+        applyBadgeStyle(g1, "");
+        v1.textContent = "-";
+        p1.innerHTML = "등장 확률: <strong>-</strong>";
+
+        applyBadgeStyle(g2, "");
+        v2.textContent = "-";
+        p2.innerHTML = "등장 확률: <strong>-</strong>";
+
+        applyBadgeStyle(g3, "");
+        v3.textContent = "-";
+        p3.innerHTML = "등장 확률: <strong>-</strong>";
+        return;
+      }
+
+      const { opt1, opt2, opt3 } = state.lastOptions;
+      c1.classList.toggle("sss-highlight", opt1.grade === "SSS");
+      c2.classList.toggle("sss-highlight", opt2.grade === "SSS");
+      c3.classList.toggle("sss-highlight", opt3.grade === "SSS");
+
+      applyBadgeStyle(g1, opt1.grade);
+      v1.textContent = formatStatValue(opt1.value, opt1.unit);
+      p1.innerHTML = `등장 확률: <strong>${opt1.prob}%</strong>`;
+
+      applyBadgeStyle(g2, opt2.grade);
+      v2.textContent = formatStatValue(opt2.value, opt2.unit);
+      p2.innerHTML = `등장 확률: <strong>${opt2.prob}%</strong>`;
+
+      applyBadgeStyle(g3, opt3.grade);
+      v3.textContent = formatStatValue(opt3.value, opt3.unit);
+      p3.innerHTML = `등장 확률: <strong>${opt3.prob}%</strong>`;
+    }
+
+    function renderLogs() {
+      const tbody = document.getElementById("logBody");
+      if (!state.logs.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="11" class="empty-log">아직 진행 기록이 없습니다. [1번진행] 버튼을 눌러 세공을 시작하세요.</td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = state.logs.map((item) => {
+        let judgeClass = "tag-fail";
+        if (item.judgeText.includes("확정")) judgeClass = "tag-pity";
+        else if (item.judgeText.includes("성공")) judgeClass = "tag-success";
+        else if (item.judgeText.includes("신화")) judgeClass = "tag-mythic";
+
+        const noteClass = item.noteText.includes("SSS")
+          ? "tag-fail"
+          : item.resultTier === "신화"
+          ? "tag-mythic"
+          : item.judgeText.includes("확정")
+          ? "tag-pity"
+          : item.judgeText.includes("성공")
+          ? "tag-success"
+          : "";
+
+        return `
+          <tr>
+            <td>${item.round}</td>
+            <td>${item.category}</td>
+            <td><strong>${item.trialTier}</strong></td>
+            <td>${item.trialTier === "신화" ? "-" : `${Number(item.upProb.toFixed(4))}%`}</td>
+            <td>${item.randVal !== null ? item.randVal.toFixed(4) : "-"}</td>
+            <td class="${judgeClass}">${item.judgeText}</td>
+            <td><strong>${item.resultTier}</strong></td>
+            <td><span class="grade-badge g-${item.opt1.grade}">${item.opt1.grade}</span> ${formatStatValue(item.opt1.value, item.opt1.unit)} (${item.opt1.prob}%)</td>
+            <td><span class="grade-badge g-${item.opt2.grade}">${item.opt2.grade}</span> ${formatStatValue(item.opt2.value, item.opt2.unit)} (${item.opt2.prob}%)</td>
+            <td><span class="grade-badge g-${item.opt3.grade}">${item.opt3.grade}</span> ${formatStatValue(item.opt3.value, item.opt3.unit)} (${item.opt3.prob}%)</td>
+            <td class="${noteClass}">${item.noteText}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderFixedRulesTab() {
+      const bar = document.getElementById("rulesCatBar");
+      bar.innerHTML = CATEGORY_LIST.map((cat) => {
+        const info = CATEGORIES[cat];
+        const isActive = state.rulesCategory === cat;
+        return `<button type="button" class="rules-cat-btn ${isActive ? "active" : ""}" data-rcat="${cat}">${info.icon} ${cat}</button>`;
+      }).join("");
+
+      bar.querySelectorAll(".rules-cat-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.rulesCategory = btn.dataset.rcat;
+          renderFixedRulesTab();
+        });
+      });
+
+      const cat = CATEGORIES[state.rulesCategory] || CATEGORIES["투구"];
+      const container = document.getElementById("rulesContainer");
+
+      container.innerHTML = TIERS.map((tier) => {
+        const rows = cat.tables[tier] || [];
+        const threshold = GUARANTEED_THRESHOLDS[tier];
+        const upProb = UPGRADE_PROBS[tier] ?? 0;
+        const nextTier = getNextTier(tier);
+
+        const bodyHtml = rows.map((r) => `
+          <tr>
+            <td><span class="grade-badge g-${r.grade}">${r.grade}</span></td>
+            <td class="num-right">${formatTableValue(r.v1, cat.opt1.unit)}</td>
+            <td>${r.p1}%</td>
+            <td class="num-right">${formatTableValue(r.v2, cat.opt2.unit)}</td>
+            <td>${r.p2}%</td>
+            <td class="num-right">${formatTableValue(r.v3, cat.opt3.unit)}</td>
+            <td>${r.p3}%</td>
+          </tr>
+        `).join("");
+
+        return `
+          <div class="config-tier-block">
+            <div class="config-tier-header">
+              <div class="config-tier-name">[${state.rulesCategory}] ${tier} 단계 고정표</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <span class="config-meta-chip">기본 승급 확률: <strong>${tier === "신화" ? "최고단계" : `${Number((upProb * 100).toFixed(4))}%`}</strong></span>
+                <span class="config-meta-chip">확정 등급업: <strong>${threshold ? `${tier}→${nextTier} ${threshold}회` : "해당 없음"}</strong></span>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>등급</th>
+                    <th>${cat.opt1.name}</th>
+                    <th>확률</th>
+                    <th>${cat.opt2.name}</th>
+                    <th>확률</th>
+                    <th>${cat.opt3.name}</th>
+                    <th>확률</th>
+                  </tr>
+                </thead>
+                <tbody>${bodyHtml}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAll() {
+      renderCategoryButtons();
+      renderStatus();
+      renderPityGrid();
+      renderOptions();
+      renderLogs();
+    }
+
+    // Event bindings
+    document.getElementById("startTierSelect").addEventListener("change", (e) => {
+      state.startTier = e.target.value;
+      if (state.attempts === 0) {
+        state.curTier = e.target.value;
+      }
+      renderAll();
+    });
+
+    document.getElementById("btnAdvance").addEventListener("click", advanceOnce);
+    document.getElementById("btnReset").addEventListener("click", resetSimulator);
+
+    document.getElementById("btnModalConfirm").addEventListener("click", closeSssModal);
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      });
+    });
+
+    renderFixedRulesTab();
+    renderAll();
+  </script>
+</body>
+</html>
